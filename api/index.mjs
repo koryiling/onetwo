@@ -32,6 +32,9 @@ function getSql() {
     // Serverless: keep the footprint tiny and let idle connections drop.
     max: 1,
     idle_timeout: 20,
+    // Fail a stuck connection attempt fast so the D1 shim's retry can recover
+    // instead of the request hanging until the platform timeout.
+    connect_timeout: 15,
     // The app stores timestamps as Date.now() (epoch ms), which overflow INT4,
     // so those columns are BIGINT. postgres.js returns BIGINT as a string by
     // default; parse it back to a JS number (all values < 2^53, so lossless)
