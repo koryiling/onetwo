@@ -520,7 +520,7 @@ async function handle(request, env) {
 
     // Everyone active in the last 90s — the online-people list.
     const { results: onlineRows = [] } = await db.prepare(
-      'SELECT id, username, color, avatar FROM users WHERE last_seen >= ? ORDER BY username COLLATE NOCASE LIMIT 100'
+      'SELECT id, username, color, avatar FROM users WHERE last_seen >= ? ORDER BY LOWER(username) LIMIT 100'
     ).bind(Date.now() - 90_000).all();
 
     const asRow = await db.prepare("SELECT value FROM meta WHERE key = 'admin_seats'").first();
@@ -1205,7 +1205,7 @@ async function handle(request, env) {
 
     if (pathname === '/api/admin/users' && method === 'GET') {
       const { results = [] } = await db.prepare(
-        'SELECT * FROM users ORDER BY username COLLATE NOCASE'
+        'SELECT * FROM users ORDER BY LOWER(username)'
       ).all();
       const onlineCutoff = Date.now() - 90_000;
       return json({
@@ -1220,7 +1220,7 @@ async function handle(request, env) {
     // Just the admins, for the Admins category.
     if (pathname === '/api/admin/admins' && method === 'GET') {
       const { results = [] } = await db.prepare(
-        'SELECT * FROM users WHERE is_admin = 1 ORDER BY is_super DESC, username COLLATE NOCASE'
+        'SELECT * FROM users WHERE is_admin = 1 ORDER BY is_super DESC, LOWER(username)'
       ).all();
       return json({ admins: results.map(publicUser) });
     }
@@ -1244,7 +1244,7 @@ async function handle(request, env) {
       const { results = [] } = await db.prepare(
         `SELECT * FROM users
           WHERE id = ? OR username_lower LIKE ?
-          ORDER BY username COLLATE NOCASE LIMIT 10`
+          ORDER BY LOWER(username) LIMIT 10`
       ).bind(q, `%${q.toLowerCase()}%`).all();
 
       return json({
