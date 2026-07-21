@@ -283,7 +283,7 @@ function buildBoard() {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'animal';
-    tile.title = `${animal.name} ${animal.en} · ${animal.payout}×`;
+    tile.title = `${lang() === 'zh' ? animal.name : animal.en} · ${animal.payout}×`;
     tile.innerHTML = `
       <span class="animal-name"></span>
       <span class="animal-art">${animal.art}</span>
@@ -804,6 +804,10 @@ async function seatPerson(person, seatN) {
 function bcastText(raw) {
   try {
     const g = JSON.parse(raw);
+    if (g.type === 'wheel') {
+      return t('wheelWinMsg')
+        .replace('{winner}', g.winner).replace('{amount}', num.format(g.amount));
+    }
     if (g.type === 'star') {
       return t('starWinMsg')
         .replace('{winner}', g.winner).replace('{emoji}', g.emoji)
@@ -818,6 +822,13 @@ function bcastText(raw) {
 
 function bcastTier(raw) {
   try { return JSON.parse(raw).tier ?? 'none'; } catch { return 'none'; }
+}
+
+// A bcast is a "game" win (wheel / star travel) vs a gift broadcast.
+function isGameBcast(m) {
+  if (m.kind !== 'bcast') return false;
+  try { const ty = JSON.parse(m.text).type; return ty === 'wheel' || ty === 'star'; }
+  catch { return false; }
 }
 
 // A normal gift line for the Gift feed.
@@ -858,7 +869,8 @@ function renderChatFiltered() {
   const cat = state.chatCat;
   const list = state.messages.filter((m) =>
     cat === 'chat' ? m.kind === 'msg'
-    : cat === 'gift' ? isGiftKind(m)
+    : cat === 'gift' ? (isGiftKind(m) && !isGameBcast(m))
+    : cat === 'game' ? isGameBcast(m)
     : true);
 
   if (!list.length) {

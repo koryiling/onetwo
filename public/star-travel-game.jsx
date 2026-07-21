@@ -423,7 +423,7 @@ export default function App() {
           }).catch(() => {});
         });
         // Announce big wins (5000+) to everyone, everywhere.
-        items.filter((g) => Number(g) >= 5000).forEach((g) => {
+        items.filter((g) => Number(g) >= 10000).forEach((g) => {
           fetch("/api/star/announce", {
             method: "POST",
             headers: { authorization: "Bearer " + authTok, "content-type": "application/json" },

@@ -66,6 +66,11 @@ function frameTier(value) {
   return null;
 }
 
+// Game-win broadcasts (wheel + Star Travel): announce wins of 1w+ (10,000),
+// silver frame at 1w, gold at 5w (50,000). Below 1w: no broadcast.
+const GAME_ANNOUNCE = 10_000;
+const gameTier = (value) => (value >= 50_000 ? 'gold' : value >= 10_000 ? 'silver' : null);
+
 const publicUser = (row) => ({
   id: row.id,
   username: row.username,
@@ -196,6 +201,18 @@ async function settleDueRounds(db, secret, currentRound) {
 
         db.prepare('UPDATE records SET paid = 1 WHERE id = ?').bind(id),
       ]);
+
+      // Broadcast big wheel wins (1w+) to the room's "game" feed, framed by size.
+      if (won >= GAME_ANNOUNCE) {
+        const u = await db.prepare('SELECT username, color, avatar FROM users WHERE id = ?').bind(userId).first();
+        if (u) {
+          await db.prepare(
+            `INSERT INTO chat (user_id, username, color, avatar, text, kind, at) VALUES (?, ?, ?, ?, ?, 'bcast', ?)`
+          ).bind(userId, u.username, u.color, u.avatar ?? '🐰',
+            JSON.stringify({ type: 'wheel', winner: u.username, amount: won, tier: gameTier(won) }),
+            at).run();
+        }
+      }
     }
 
     await db.prepare('DELETE FROM bets WHERE round_id = ?').bind(roundId).run();
@@ -498,7 +515,7 @@ async function handle(request, env) {
     }
 
     const { results: msgs = [] } = await db.prepare(
-      'SELECT id, user_id, username, color, avatar, text, kind, at FROM chat ORDER BY at DESC LIMIT 50'
+      'SELECT id, user_id, username, color, avatar, text, kind, at FROM chat ORDER BY at DESC LIMIT 200'
     ).all();
 
     // Everyone active in the last 90s — the online-people list.
@@ -675,13 +692,14 @@ async function handle(request, env) {
     return json({ ok: true });
   }
 
-  // Star Travel announces a big win (5000+) to everyone, framed by value.
+  // Star Travel announces a win to everyone's "game" feed, framed like the
+  // wheel: 1w+ silver, 5w+ gold (below 1w: no broadcast).
   if (pathname === '/api/star/announce' && method === 'POST') {
     if (!me) return fail(401, 'auth_required', '请先登录');
     const { emoji, name, value } = await readJson(request);
     const v = Math.trunc(Number(value));
-    const tier = frameTier(v);
-    if (!tier || !emoji) return json({ ok: false });   // below the threshold
+    const tier = gameTier(v);
+    if (!tier || !emoji) return json({ ok: false });   // below the 1w threshold
 
     await db.prepare(
       `INSERT INTO chat (user_id, username, color, avatar, text, kind, at)
