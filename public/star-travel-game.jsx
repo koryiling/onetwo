@@ -7,7 +7,7 @@ import React, { useState, useRef, useEffect } from "react";
 // exactly 1. Mostly small / break-even wins with rare big jackpots so the game
 // stays exciting. Values use the gift ladder (266 … 334400). See the Rules
 // screen for the published odds.
-// STAR ~52% RTP, MOON ~50% RTP (owner keeps ~48–50%). SUN ~68%.
+// STAR ~52% RTP, MOON ~50% RTP, SUN ~58% RTP (owner keeps ~42–50%).
 const STAR_REWARDS = [
   { gold: 5, prob: 0.41903 },
   { gold: 10, prob: 0.17053 },
@@ -32,16 +32,16 @@ const MOON_REWARDS = [
   { gold: 52000, prob: 0.00007 },
 ];
 const SUN_REWARDS = [
-  { gold: 500, prob: 0.30232 },
-  { gold: 1000, prob: 0.36828 },
-  { gold: 2500, prob: 0.21987 },
-  { gold: 5200, prob: 0.06596 },
-  { gold: 6600, prob: 0.03298 },
-  { gold: 28800, prob: 0.00594 },
-  { gold: 33440, prob: 0.00297 },
-  { gold: 52000, prob: 0.00126 },
-  { gold: 131400, prob: 0.00032 },
-  { gold: 334400, prob: 0.00010 },
+  { gold: 500, prob: 0.36637 },
+  { gold: 1000, prob: 0.36855 },
+  { gold: 2500, prob: 0.18210 },
+  { gold: 5200, prob: 0.05094 },
+  { gold: 6600, prob: 0.02385 },
+  { gold: 28800, prob: 0.00455 },
+  { gold: 33440, prob: 0.00228 },
+  { gold: 52000, prob: 0.00103 },
+  { gold: 131400, prob: 0.00027 },
+  { gold: 334400, prob: 0.00006 },
 ];
 
 const STAR_COST = 100;

@@ -523,8 +523,13 @@ async function handle(request, env) {
       'SELECT id, username, color, avatar FROM users WHERE last_seen >= ? ORDER BY username COLLATE NOCASE LIMIT 100'
     ).bind(Date.now() - 90_000).all();
 
+    const asRow = await db.prepare("SELECT value FROM meta WHERE key = 'admin_seats'").first();
+    let adminSeats = [];
+    try { adminSeats = asRow ? JSON.parse(asRow.value) : []; } catch { adminSeats = []; }
+
     return json({
       seats,
+      adminSeats,
       online: onlineRows.map((u) => ({
         userId: u.id, username: u.username, color: u.color, avatar: u.avatar ?? '🐰',
       })),
@@ -542,6 +547,14 @@ async function handle(request, env) {
     const { seat } = await readJson(request);
     const n = Number(seat);
     if (!Number.isInteger(n) || n < 1 || n > 9) return fail(400, 'bad_seat', '无效的座位');
+
+    // Admin-only seats: only admins / superadmin may sit.
+    const asRow = await db.prepare("SELECT value FROM meta WHERE key = 'admin_seats'").first();
+    let adminSeats = [];
+    try { adminSeats = asRow ? JSON.parse(asRow.value) : []; } catch { adminSeats = []; }
+    if (adminSeats.includes(n) && !me.is_admin && !me.is_super) {
+      return fail(403, 'admin_seat', '该座位仅限管理员');
+    }
 
     const holder = await db.prepare('SELECT id FROM users WHERE seat = ?').bind(n).first();
     if (holder && holder.id !== me.id) return fail(409, 'seat_taken', '该座位已被占用');
@@ -1082,6 +1095,7 @@ async function handle(request, env) {
       '/api/admin/revoke': 'admins',
       '/api/admin/seat-kick': 'seats',
       '/api/admin/seat-assign': 'seats',
+      '/api/admin/seat-mode': 'seats',
       '/api/admin/make-chat-admin': 'admins',
     };
     const needed = ROUTE_PERM[pathname];
@@ -1159,6 +1173,34 @@ async function handle(request, env) {
       ]);
       await logAction(db, { action: 'seat_assign', actor: me, target, detail: `seat ${n}` });
       return json({ ok: true });
+    }
+
+    // Mark / unmark a seat as admin-only (super / seat-admins). Kicks a
+    // non-admin sitting there when it's locked.
+    if (pathname === '/api/admin/seat-mode' && method === 'POST') {
+      const { seat, adminOnly } = await readJson(request);
+      const n = Number(seat);
+      if (!Number.isInteger(n) || n < 1 || n > 9) return fail(400, 'bad_seat', '无效的座位');
+
+      const row = await db.prepare("SELECT value FROM meta WHERE key = 'admin_seats'").first();
+      let set = [];
+      try { set = row ? JSON.parse(row.value) : []; } catch { set = []; }
+      set = set.filter((x) => x !== n);
+      if (adminOnly) set.push(n);
+      set.sort((a, b) => a - b);
+
+      await db.prepare(
+        "INSERT INTO meta (key, value) VALUES ('admin_seats', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value"
+      ).bind(JSON.stringify(set)).run();
+
+      if (adminOnly) {
+        const holder = await db.prepare('SELECT id, is_admin, is_super FROM users WHERE seat = ?').bind(n).first();
+        if (holder && !holder.is_admin && !holder.is_super) {
+          await db.prepare('UPDATE users SET seat = NULL WHERE id = ?').bind(holder.id).run();
+        }
+      }
+      await logAction(db, { action: 'seat_mode', actor: me, detail: `seat ${n} ${adminOnly ? 'admin-only' : 'open'}` });
+      return json({ ok: true, adminSeats: set });
     }
 
     if (pathname === '/api/admin/users' && method === 'GET') {

@@ -609,8 +609,9 @@ els.lbTabs.addEventListener('click', (event) => {
 
 async function loadRoom() {
   try {
-    const { seats, online, mySeat, messages } = await api('/api/room');
+    const { seats, online, mySeat, messages, adminSeats } = await api('/api/room');
     state.mySeat = mySeat;
+    state.adminSeats = adminSeats ?? [];
     renderSeats(seats, mySeat);
     renderOnline(online ?? []);
     renderChat(messages);
@@ -704,12 +705,15 @@ function renderSeats(seats, mySeat) {
   state.freeSeat = seats.findIndex((o) => !o) + 1 || 0;
   const taken = seats.filter(Boolean).length;
   els.seatCount.textContent = `${taken}/9`;
+  const adminSeats = state.adminSeats ?? [];
+  const iAmAdmin = !!(state.me?.isAdmin || state.me?.isSuper);
 
   els.seats.replaceChildren(...seats.map((occ, index) => {
     const n = index + 1;
+    const isAdminSeat = adminSeats.includes(n);
     const seat = document.createElement('div');
     const mine = occ && occ.userId === state.me?.id;
-    seat.className = `seat ${occ ? 'taken' : 'empty'} ${mine ? 'mine' : ''}`;
+    seat.className = `seat ${occ ? 'taken' : 'empty'} ${mine ? 'mine' : ''} ${isAdminSeat ? 'admin-seat' : ''}`;
 
     if (occ) {
       seat.innerHTML = `
@@ -738,19 +742,46 @@ function renderSeats(seats, mySeat) {
       }
     } else {
       seat.innerHTML = `<span class="seat-num">${n}</span>`;
-      const sit = document.createElement('button');
-      sit.className = 'seat-btn';
-      sit.textContent = t('sit');
-      sit.addEventListener('click', (e) => { e.stopPropagation(); sitSeat(n); });
-      seat.append(sit);
+      // Admin-only seats: only admins / super may sit.
+      if (!isAdminSeat || iAmAdmin) {
+        const sit = document.createElement('button');
+        sit.className = 'seat-btn';
+        sit.textContent = t('sit');
+        sit.addEventListener('click', (e) => { e.stopPropagation(); sitSeat(n); });
+        seat.append(sit);
+      }
       // Seat-admins tap the empty seat to pull someone in.
       if (canSeats()) {
         seat.classList.add('giftable');
         seat.addEventListener('click', () => openPull(n));
       }
     }
+
+    // Admin-only seat badge, and a superadmin lock/unlock toggle.
+    if (isAdminSeat) {
+      const crown = document.createElement('span');
+      crown.className = 'seat-crown';
+      crown.textContent = '👑';
+      crown.title = t('adminSeat');
+      seat.append(crown);
+    }
+    if (state.me?.isSuper) {
+      const tog = document.createElement('button');
+      tog.className = 'seat-mode';
+      tog.textContent = isAdminSeat ? '🔓' : '🔒';
+      tog.title = t('adminSeatToggle');
+      tog.addEventListener('click', (e) => { e.stopPropagation(); seatMode(n, !isAdminSeat); });
+      seat.append(tog);
+    }
     return seat;
   }));
+}
+
+async function seatMode(n, adminOnly) {
+  try {
+    await api('/api/admin/seat-mode', { method: 'POST', body: { seat: n, adminOnly } });
+    loadRoom();
+  } catch (error) { toast(tError(error)); }
 }
 
 // Pull picker: online players not already seated, into seat n.
@@ -871,7 +902,8 @@ function renderChatFiltered() {
     cat === 'chat' ? m.kind === 'msg'
     : cat === 'gift' ? (isGiftKind(m) && !isGameBcast(m))
     : cat === 'game' ? isGameBcast(m)
-    : true);
+    : true)
+    .slice(-20); // show only the newest 20 in each category
 
   if (!list.length) {
     els.chatList.innerHTML = `<li class="chat-empty">${t('noMessages')}</li>`;
