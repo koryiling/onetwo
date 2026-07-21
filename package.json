@@ -1,14 +1,16 @@
 {
   "name": "onetwo",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "大胃王 (replica) — synchronized multiplayer animal wheel",
   "type": "module",
-  "description": "大胃王 (replica) — login, profile, and player accounts",
   "scripts": {
-    "dev": "vercel dev",
-    "deploy": "vercel --prod"
+    "dev": "vercel dev"
+  },
+  "engines": {
+    "node": "22.x"
   },
   "dependencies": {
-    "postgres": "^3.4.4"
+    "postgres": "^3.4.9"
   }
 }
