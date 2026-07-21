@@ -43,7 +43,6 @@
     backdrop-filter: blur(2px);
   }
 
-  /* language toggle */
   .lang-toggle {
     display: block;
     margin-left: auto;
@@ -59,7 +58,6 @@
   }
   .lang-toggle:hover { background: var(--green-pale2); }
 
-  /* title */
   .title-box {
     margin: 16px 0 22px;
     padding: 22px 20px;
@@ -68,20 +66,10 @@
     border: 1.5px solid var(--green-soft);
     border-radius: 20px;
   }
-  .title-box h1 {
-    font-size: 34px;
-    color: var(--green-deep);
-    letter-spacing: 1px;
-  }
+  .title-box h1 { font-size: 34px; color: var(--green-deep); letter-spacing: 1px; }
   .title-box h1 span { font-size: 24px; color: #6a9a45; font-weight: 600; }
-  .title-box .subtitle {
-    margin-top: 8px;
-    font-size: 15px;
-    color: var(--muted);
-    letter-spacing: 3px;
-  }
+  .title-box .subtitle { margin-top: 8px; font-size: 15px; color: var(--muted); letter-spacing: 3px; }
 
-  /* tabs */
   .tabs {
     display: flex;
     gap: 6px;
@@ -108,15 +96,8 @@
     box-shadow: 0 3px 8px rgba(80, 140, 40, 0.35);
   }
 
-  /* form */
   .field { margin-bottom: 18px; }
-  .field label {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--green-deep);
-  }
+  .field label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700; color: var(--green-deep); }
   .field input {
     width: 100%;
     padding: 15px 18px;
@@ -128,63 +109,54 @@
     outline: none;
     transition: border-color .15s, box-shadow .15s;
   }
-  .field input:focus {
-    border-color: var(--green);
-    box-shadow: 0 0 0 3px rgba(111, 168, 59, 0.18);
+  .field input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(111, 168, 59, 0.18); }
+
+  /* color + animal pickers */
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+  .swatch {
+    width: 38px; height: 38px; border-radius: 50%;
+    cursor: pointer; border: 3px solid transparent; transition: transform .1s;
   }
+  .swatch.sel { border-color: var(--green-deep); transform: scale(1.12); }
+
+  .animals { display: flex; flex-wrap: wrap; gap: 8px; }
+  .animal {
+    width: 44px; height: 44px; font-size: 24px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--green-pale2); border: 2px solid #cfe3b8;
+    border-radius: 12px; cursor: pointer; transition: all .1s;
+  }
+  .animal.sel { border-color: var(--green-deep); background: #fff; transform: scale(1.06); }
 
   .error {
     display: none;
-    padding: 14px 18px;
-    margin-bottom: 18px;
-    font-size: 15px;
-    color: var(--err-text);
-    background: var(--err-bg);
-    border: 1.5px solid var(--err-border);
-    border-radius: 14px;
+    padding: 14px 18px; margin-bottom: 18px;
+    font-size: 15px; color: var(--err-text);
+    background: var(--err-bg); border: 1.5px solid var(--err-border); border-radius: 14px;
   }
   .error.show { display: block; }
+  .error.ok { color: #4c8a2e; background: #e9f6db; border-color: #b9d99a; }
 
   .submit {
     width: 100%;
     padding: 17px;
-    font-size: 18px;
-    font-weight: 700;
-    color: #fff;
+    font-size: 18px; font-weight: 700; color: #fff;
     background: linear-gradient(180deg, #78b544, #558f2c);
-    border: none;
-    border-radius: 16px;
-    cursor: pointer;
+    border: none; border-radius: 16px; cursor: pointer;
     box-shadow: 0 6px 14px rgba(80, 140, 40, 0.35);
     transition: filter .15s, transform .05s;
   }
   .submit:hover { filter: brightness(1.05); }
   .submit:active { transform: translateY(1px); }
+  .submit:disabled { filter: grayscale(.4) brightness(.95); cursor: default; }
 
-  .footnote {
-    margin-top: 18px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.6;
-  }
+  .footnote { margin-top: 18px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; }
 
-  /* floating side button */
   .fab {
-    position: fixed;
-    right: 22px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    background: #2f3a30;
-    color: #cfe3b8;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: fixed; right: 22px; top: 50%; transform: translateY(-50%);
+    width: 54px; height: 54px; border-radius: 50%;
+    background: #2f3a30; color: #cfe3b8; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
     box-shadow: 0 6px 16px rgba(0,0,0,0.25);
   }
   .fab svg { width: 24px; height: 24px; }
@@ -242,6 +214,14 @@
         <label data-i18n="confirm">确认密码</label>
         <input type="password" name="confirm" required>
       </div>
+      <div class="field">
+        <label data-i18n="pick_color">选择你喜欢的颜色</label>
+        <div class="swatches" id="colorPick"></div>
+      </div>
+      <div class="field">
+        <label data-i18n="pick_animal">选择头像</label>
+        <div class="animals" id="animalPick"></div>
+      </div>
       <button type="submit" class="submit" data-i18n="tab_register">注册</button>
     </form>
 
@@ -250,6 +230,10 @@
       <div class="field">
         <label data-i18n="username">用户名</label>
         <input type="text" name="username" required>
+      </div>
+      <div class="field">
+        <label data-i18n="curpass">当前密码</label>
+        <input type="password" name="currentPassword" required>
       </div>
       <div class="field">
         <label data-i18n="newpass">新密码</label>
@@ -268,29 +252,69 @@
   </button>
 
 <script>
+  // Keep in sync with api/_lib.js
+  const COLORS  = ["#e8546b","#f2954e","#f5c542","#8bc34a","#3fae84","#4bb6c9","#5b8def","#7e6bd8","#d16ba5","#8d9199"];
+  const ANIMALS = ["🐱","🐶","🐯","🐰","🐸","🦊","🐹","🐻","🐨","🐷","🐧","🐥"];
+
   const I18N = {
     zh: {
-      title_tab: "登入",
       subtitle: "– 多人同步 –",
       tab_login: "登入", tab_register: "注册", tab_reset: "重设密码",
-      username: "用户名", password: "密码", confirm: "确认密码", newpass: "新密码",
+      username: "用户名", password: "密码", confirm: "确认密码",
+      curpass: "当前密码", newpass: "新密码",
+      pick_color: "选择你喜欢的颜色", pick_animal: "选择头像",
       footnote: "每位玩家有专属 ID，余额不足时请联系管理员充值。",
       lang_btn: "English",
       err_mismatch: "两次输入的密码不一致",
+      ok_reset: "密码已重设，请用新密码登入。",
     },
     en: {
       subtitle: "– Multiplayer Sync –",
       tab_login: "Log In", tab_register: "Register", tab_reset: "Reset Password",
-      username: "Username", password: "Password", confirm: "Confirm Password", newpass: "New Password",
+      username: "Username", password: "Password", confirm: "Confirm Password",
+      curpass: "Current Password", newpass: "New Password",
+      pick_color: "Pick your favourite colour", pick_animal: "Pick an avatar",
       footnote: "Each player has a unique ID. When your balance runs low, contact an admin to top up.",
       lang_btn: "中文",
       err_mismatch: "The two passwords do not match",
+      ok_reset: "Password reset. Please log in with your new password.",
     },
   };
 
   let lang = "zh";
+  let pickedColor = COLORS[3];
+  let pickedAnimal = ANIMALS[0];
+
   const errorBox = document.getElementById("errorBox");
   const langToggle = document.getElementById("langToggle");
+
+  // build color + animal pickers
+  const colorPick = document.getElementById("colorPick");
+  COLORS.forEach((hex, i) => {
+    const el = document.createElement("div");
+    el.className = "swatch" + (i === 3 ? " sel" : "");
+    el.style.background = hex;
+    el.title = hex;
+    el.addEventListener("click", () => {
+      pickedColor = hex;
+      colorPick.querySelectorAll(".swatch").forEach(s => s.classList.remove("sel"));
+      el.classList.add("sel");
+    });
+    colorPick.appendChild(el);
+  });
+
+  const animalPick = document.getElementById("animalPick");
+  ANIMALS.forEach((emoji, i) => {
+    const el = document.createElement("div");
+    el.className = "animal" + (i === 0 ? " sel" : "");
+    el.textContent = emoji;
+    el.addEventListener("click", () => {
+      pickedAnimal = emoji;
+      animalPick.querySelectorAll(".animal").forEach(s => s.classList.remove("sel"));
+      el.classList.add("sel");
+    });
+    animalPick.appendChild(el);
+  });
 
   function applyLang() {
     const dict = I18N[lang];
@@ -307,7 +331,6 @@
     applyLang();
   });
 
-  // tab switching
   const tabs = document.querySelectorAll(".tab");
   const forms = document.querySelectorAll("[data-form]");
   tabs.forEach(tab => {
@@ -320,15 +343,13 @@
     });
   });
 
-  function showError(msg) {
+  function showError(msg, ok) {
     errorBox.textContent = msg;
+    errorBox.classList.toggle("ok", !!ok);
     errorBox.classList.add("show");
   }
-  function hideError() {
-    errorBox.classList.remove("show");
-  }
+  function hideError() { errorBox.classList.remove("show", "ok"); }
 
-  // form submit — placeholder wiring for the future /api backend
   const ENDPOINTS = { login: "/api/login", register: "/api/register", reset: "/api/reset-password" };
 
   forms.forEach(form => {
@@ -338,25 +359,37 @@
       const kind = form.getAttribute("data-form");
       const data = Object.fromEntries(new FormData(form).entries());
 
-      if (kind === "register" && data.password !== data.confirm) {
-        showError(I18N[lang].err_mismatch);
-        return;
+      if (kind === "register") {
+        if (data.password !== data.confirm) { showError(I18N[lang].err_mismatch); return; }
+        delete data.confirm;
+        data.color = pickedColor;
+        data.animal = pickedAnimal;
       }
 
+      const btn = form.querySelector(".submit");
+      btn.disabled = true;
       try {
         const res = await fetch(ENDPOINTS[kind], {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         });
-        if (!res.ok) {
-          showError("HTTP " + res.status);
+        const payload = await res.json().catch(() => ({}));
+
+        if (!res.ok) { showError(payload.error || ("HTTP " + res.status)); return; }
+
+        if (kind === "reset") {
+          form.reset();
+          showError(I18N[lang].ok_reset, true);
           return;
         }
-        // TODO: on success, redirect into the game
-        // window.location.href = "/game";
+        // login / register succeeded -> store token and go to profile
+        localStorage.setItem("token", payload.token);
+        window.location.href = "profile.html";
       } catch (err) {
         showError(String(err.message || err));
+      } finally {
+        btn.disabled = false;
       }
     });
   });
