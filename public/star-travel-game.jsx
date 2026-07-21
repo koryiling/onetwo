@@ -108,12 +108,12 @@ const MEMBERS = [
 // i18n --------------------------------------------------------------
 const T = {
   zh: {
-    room: "月月庇护所 💕", coins: "金幣", starGame: "星際旅行", moonGame: "太空環游",
-    star: "星星", moon: "月亮", travel: "旅行", voyage: "環游",
+    room: "月月庇护所 💕", coins: "金幣", starGame: "星際旅行", moonGame: "太空環游", sunGame: "恆星遨遊",
+    star: "星星", moon: "月亮", sun: "太陽", travel: "旅行", voyage: "環游", cruise: "遨遊",
     toMoon: "› 太空環游", toStar: "‹ 星際旅行", going: "出發中…",
     rules: "規則", bag: "背包", exchange: "兌換材料", curGold: "當前金幣", topup: "充值 (demo)",
-    starSec: "星際旅行 · 星星", moonSec: "太空環游 · 月亮",
-    noGold: "金幣不足", noStar: "星星不足，去兌換", noMoon: "月亮不足，去兌換",
+    starSec: "星際旅行 · 星星", moonSec: "太空環游 · 月亮", sunSec: "恆星遨遊 · 太陽",
+    noGold: "金幣不足", noStar: "星星不足，去兌換", noMoon: "月亮不足，去兌換", noSun: "太陽不足，去兌換",
     won: (n) => `本次獲得 ${n} 份禮物`, toBag: "已放入背包", again: "再抽一次", totalValue: "本次總價值",
     give: "贈送", giveTitle: "選擇贈送對象", sent: (g, q, name, got) => `已將 ${q}×「${g}」贈送給 ${name}，對方獲得 🪙${fmt(got)}`,
     qty: "數量", recipientGets: "對方獲得 (70%)", appCut: "平臺抽成 (30%)", received: "已收到", appProfit: "平臺收益", max: "最大",
@@ -124,19 +124,19 @@ const T = {
     emptyBag: "背包空空，快去航行抽禮物吧～", bagValue: "背包總價值",
     perTravel: (v, c) => `每次${v}消耗 1 個道具（≈ ${c} 金幣），隨機獲得禮物`,
     rulesTitle: "航行說明 · 概率", rulesIntro: "以下為官方公示概率，數值即禮物價值（金幣）：",
-    starProb: "星際旅行 獎勵概率", moonProb: "太空環游 獎勵概率",
+    starProb: "星際旅行 獎勵概率", moonProb: "太空環游 獎勵概率", sunProb: "恆星遨遊 獎勵概率",
     avg: (ev, c) => `每次消耗 ${c} 金幣 · 平均價值 ≈ ${Math.round(ev)} 金幣（${((ev / c) * 100).toFixed(1)}%）`,
     congrats: (name) => `恭喜 ${name} 在航行中收獲了`, you: "你",
     silver: "白銀", gold: "黃金", disclaimer: "本作品為復刻教學 demo，金幣與禮物均為虛擬、無真實價值，不涉及任何充值或提現。",
     sys: "系統通知：平臺倡導綠色交友，請警惕詐騙。本頁為模擬 demo。",
   },
   en: {
-    room: "Yueyue Sanctuary 💕", coins: "coins", starGame: "Interstellar Travel", moonGame: "Space Voyage",
-    star: "Star", moon: "Moon", travel: "Travel", voyage: "Voyage",
+    room: "Yueyue Sanctuary 💕", coins: "coins", starGame: "Interstellar Travel", moonGame: "Space Voyage", sunGame: "Solar Cruise",
+    star: "Star", moon: "Moon", sun: "Sun", travel: "Travel", voyage: "Voyage", cruise: "Cruise",
     toMoon: "› Space Voyage", toStar: "‹ Interstellar", going: "Launching…",
     rules: "Rules", bag: "Backpack", exchange: "Exchange", curGold: "Your coins", topup: "Top up (demo)",
-    starSec: "Interstellar · Stars", moonSec: "Space Voyage · Moons",
-    noGold: "Not enough coins", noStar: "Not enough stars — go exchange", noMoon: "Not enough moons — go exchange",
+    starSec: "Interstellar · Stars", moonSec: "Space Voyage · Moons", sunSec: "Solar Cruise · Suns",
+    noGold: "Not enough coins", noStar: "Not enough stars — go exchange", noMoon: "Not enough moons — go exchange", noSun: "Not enough suns — go exchange",
     won: (n) => `You won ${n} gift${n > 1 ? "s" : ""}`, toBag: "Added to backpack", again: "Spin again", totalValue: "Total value",
     give: "Give", giveTitle: "Choose who to give to", sent: (g, q, name, got) => `Sent ${q}× "${g}" to ${name} — they got 🪙${fmt(got)}`,
     qty: "Quantity", recipientGets: "They receive (70%)", appCut: "Platform fee (30%)", received: "Received", appProfit: "Platform earnings", max: "Max",
@@ -147,7 +147,7 @@ const T = {
     emptyBag: "Your backpack is empty — go spin for gifts!", bagValue: "Backpack value",
     perTravel: (v, c) => `Each ${v.toLowerCase()} spends 1 item (≈ ${c} coins) for a random gift`,
     rulesTitle: "Voyage Rules · Odds", rulesIntro: "Official published odds. Each value is the gift's coin worth:",
-    starProb: "Interstellar Travel odds", moonProb: "Space Voyage odds",
+    starProb: "Interstellar Travel odds", moonProb: "Space Voyage odds", sunProb: "Solar Cruise odds",
     avg: (ev, c) => `Costs ${c} coins · avg value ≈ ${Math.round(ev)} coins (${((ev / c) * 100).toFixed(1)}%)`,
     congrats: (name) => `Congrats ${name} — won on a voyage:`, you: "You",
     silver: "SILVER", gold: "GOLD", disclaimer: "This is a fan-made teaching demo. Coins and gifts are virtual with no real value — no payment or cash-out.",
@@ -175,6 +175,19 @@ function MoonIcon({ size = 30, color = "#ff5f8f" }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" style={{ filter: `drop-shadow(0 0 6px ${color})` }}>
       <path d="M16.5 3.5A9 9 0 1020.5 15 7.5 7.5 0 0116.5 3.5z" fill={color} stroke="#fff" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function SunIcon({ size = 30, color = "#ffd84d" }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ filter: `drop-shadow(0 0 6px ${color})` }}>
+      <circle cx="12" cy="12" r="5" fill={color} stroke="#fff" strokeWidth="1" />
+      <g stroke={color} strokeWidth="2" strokeLinecap="round">
+        <line x1="12" y1="1" x2="12" y2="4" /><line x1="12" y1="20" x2="12" y2="23" />
+        <line x1="1" y1="12" x2="4" y2="12" /><line x1="20" y1="12" x2="23" y2="12" />
+        <line x1="4.2" y1="4.2" x2="6.3" y2="6.3" /><line x1="17.7" y1="17.7" x2="19.8" y2="19.8" />
+        <line x1="4.2" y1="19.8" x2="6.3" y2="17.7" /><line x1="17.7" y1="6.3" x2="19.8" y2="4.2" />
+      </g>
     </svg>
   );
 }
@@ -227,6 +240,7 @@ export default function App() {
   const [gold, setGold] = useState(30000);
   const [stars, setStars] = useState(0);
   const [moons, setMoons] = useState(0);
+  const [suns, setSuns] = useState(0);
   const [bag, setBag] = useState({}); // { [goldValue]: count }
   const [received, setReceived] = useState({}); // { [memberId]: coins received }
   const [appProfit, setAppProfit] = useState(0); // 30% platform cut collected
@@ -247,6 +261,7 @@ export default function App() {
   // navigating to the wheel or chat room and back.
   const syncedStars = useRef(null);
   const syncedMoons = useRef(null);
+  const syncedSuns = useRef(null);
   useEffect(() => {
     if (!authTok) return;
     fetch("/api/state", { headers: { authorization: "Bearer " + authTok } })
@@ -256,6 +271,7 @@ export default function App() {
           syncedGold.current = d.me.coins; setGold(d.me.coins);
           syncedStars.current = d.me.stars ?? 0; setStars(d.me.stars ?? 0);
           syncedMoons.current = d.me.moons ?? 0; setMoons(d.me.moons ?? 0);
+          syncedSuns.current = d.me.suns ?? 0; setSuns(d.me.suns ?? 0);
         }
       })
       .catch(() => {});
@@ -293,6 +309,17 @@ export default function App() {
       body: JSON.stringify({ moonDelta: delta }),
     }).catch(() => {});
   }, [moons]);
+  useEffect(() => {
+    if (!authTok || syncedSuns.current === null) return;
+    const delta = suns - syncedSuns.current;
+    if (delta === 0) return;
+    syncedSuns.current = suns;
+    fetch("/api/star-wallet/adjust", {
+      method: "POST",
+      headers: { authorization: "Bearer " + authTok, "content-type": "application/json" },
+      body: JSON.stringify({ sunDelta: delta }),
+    }).catch(() => {});
+  }, [suns]);
 
   // The bag is the shared server inventory (same as the ChatRoom bag).
   // Load it on open, and again whenever the parent tab re-focuses this game,
@@ -348,9 +375,16 @@ export default function App() {
   };
 
   const isStar = mode === "star";
-  const cfg = isStar
-    ? { name: t.starGame, rewards: STAR_REWARDS, cur: stars, setCur: setStars, cost: STAR_COST, Icon: StarIcon, color: "#5fffc7", verb: t.travel, curName: t.star }
-    : { name: t.moonGame, rewards: MOON_REWARDS, cur: moons, setCur: setMoons, cost: MOON_COST, Icon: MoonIcon, color: "#ff5f8f", verb: t.voyage, curName: t.moon };
+  const MODES = ["star", "moon", "sun"];
+  const nextMode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+  const cfg =
+    mode === "star"
+      ? { name: t.starGame, rewards: STAR_REWARDS, cur: stars, setCur: setStars, cost: STAR_COST, Icon: StarIcon, color: "#5fffc7", verb: t.travel, curName: t.star, noCur: t.noStar }
+      : mode === "moon"
+      ? { name: t.moonGame, rewards: MOON_REWARDS, cur: moons, setCur: setMoons, cost: MOON_COST, Icon: MoonIcon, color: "#ff5f8f", verb: t.voyage, curName: t.moon, noCur: t.noMoon }
+      : { name: t.sunGame, rewards: SUN_REWARDS, cur: suns, setCur: setSuns, cost: SUN_COST, Icon: SunIcon, color: "#ffd84d", verb: t.cruise, curName: t.sun, noCur: t.noSun };
+  const nextName = nextMode === "star" ? t.starGame : nextMode === "moon" ? t.moonGame : t.sunGame;
+  const nextColor = nextMode === "star" ? "#5fffc7" : nextMode === "moon" ? "#ff5f8f" : "#ffd84d";
 
   const bagCount = Object.values(bag).reduce((a, b) => a + b, 0);
   const bagValue = Object.entries(bag).reduce((a, [g, c]) => a + Number(g) * c, 0);
@@ -360,13 +394,16 @@ export default function App() {
   function buy(kind, pack) {
     if (gold < pack.gold) return showFlash(t.noGold);
     setGold((g) => g - pack.gold);
-    if (kind === "star") setStars((s) => s + pack.qty); else setMoons((m) => m + pack.qty);
-    showFlash(`+${pack.qty} ${kind === "star" ? t.star : t.moon}`);
+    if (kind === "star") setStars((s) => s + pack.qty);
+    else if (kind === "moon") setMoons((m) => m + pack.qty);
+    else setSuns((s) => s + pack.qty);
+    const label = kind === "star" ? t.star : kind === "moon" ? t.moon : t.sun;
+    showFlash(`+${pack.qty} ${label}`);
   }
 
   function travel(count) {
     if (spinning) return;
-    if (cfg.cur < count) { showFlash(isStar ? t.noStar : t.noMoon); setPanel("shop"); return; }
+    if (cfg.cur < count) { showFlash(cfg.noCur); setPanel("shop"); return; }
     cfg.setCur((c) => c - count);
     setSpinning(true); setResults(null);
     spinTimer.current = setTimeout(() => {
@@ -462,10 +499,11 @@ export default function App() {
         <div className="stars-bg" style={{ position: "absolute", inset: 0, opacity: 0.5, pointerEvents: "none" }} />
 
         {/* wallet chips */}
-        <div style={{ position: "relative", display: "flex", gap: 8, padding: "16px 18px 0" }}>
+        <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 8, padding: "16px 18px 0" }}>
           <div style={chip("#5fffc7")} onClick={() => setPanel("shop")}><StarIcon size={18} /><b>{stars}</b><span style={{ opacity: 0.7, fontSize: 11 }}>{t.star}</span><span style={{ marginLeft: "auto", fontSize: 17 }}>＋</span></div>
           <div style={chip("#ff5f8f")} onClick={() => setPanel("shop")}><MoonIcon size={18} /><b>{moons}</b><span style={{ opacity: 0.7, fontSize: 11 }}>{t.moon}</span><span style={{ marginLeft: "auto", fontSize: 17 }}>＋</span></div>
-          <div style={chip("#ffd84d")} onClick={() => setPanel("bag")}><span style={{ fontSize: 16 }}>🎒</span><b>{bagCount}</b><span style={{ opacity: 0.7, fontSize: 11 }}>{t.bag}</span></div>
+          <div style={chip("#ffd84d")} onClick={() => setPanel("shop")}><SunIcon size={18} /><b>{suns}</b><span style={{ opacity: 0.7, fontSize: 11 }}>{t.sun}</span><span style={{ marginLeft: "auto", fontSize: 17 }}>＋</span></div>
+          <div style={chip("#a0e878")} onClick={() => setPanel("bag")}><span style={{ fontSize: 16 }}>🎒</span><b>{bagCount}</b><span style={{ opacity: 0.7, fontSize: 11 }}>{t.bag}</span></div>
         </div>
 
         {/* game stage */}
@@ -473,9 +511,9 @@ export default function App() {
           <div style={{ position: "relative", borderRadius: 22, padding: "18px 16px 20px", background: "linear-gradient(180deg, rgba(18,86,54,.92), rgba(8,42,28,.95))", border: `2px solid ${cfg.color}`, boxShadow: `0 0 18px ${cfg.color}55, inset 0 0 30px rgba(0,0,0,.4)` }}>
             <div style={{ textAlign: "center", position: "relative" }}>
               <div style={{ display: "inline-block", fontWeight: 900, fontSize: 25, letterSpacing: 2, padding: "4px 22px", color: "#fff", textShadow: `0 0 10px ${cfg.color}, 0 2px 0 #6a3bbf`, background: "linear-gradient(90deg, rgba(255,80,230,.25), rgba(80,200,255,.25))", borderRadius: 999, border: `1px solid ${cfg.color}88` }}>{cfg.name}</div>
-              <button className="btn" onClick={() => setMode(isStar ? "moon" : "star")}
-                style={{ position: "absolute", right: -6, top: 40, writingMode: lang === "zh" ? "vertical-rl" : "horizontal-tb", padding: lang === "zh" ? "12px 6px" : "8px 8px", fontWeight: 800, fontSize: 12.5, letterSpacing: lang === "zh" ? 3 : 0, color: "#fff", background: `linear-gradient(180deg, ${isStar ? "#ff5f8f" : "#5fffc7"}, rgba(0,0,0,.2))`, border: "none", borderRadius: lang === "zh" ? "12px 0 0 12px" : "10px", cursor: "pointer", boxShadow: `0 0 12px ${isStar ? "#ff5f8f" : "#5fffc7"}`, maxWidth: lang === "zh" ? "auto" : 90, lineHeight: 1.2 }}>
-                {isStar ? t.toMoon : t.toStar}
+              <button className="btn" onClick={() => setMode(nextMode)}
+                style={{ position: "absolute", right: -6, top: 40, writingMode: lang === "zh" ? "vertical-rl" : "horizontal-tb", padding: lang === "zh" ? "12px 6px" : "8px 8px", fontWeight: 800, fontSize: 12.5, letterSpacing: lang === "zh" ? 3 : 0, color: "#fff", background: `linear-gradient(180deg, ${nextColor}, rgba(0,0,0,.2))`, border: "none", borderRadius: lang === "zh" ? "12px 0 0 12px" : "10px", cursor: "pointer", boxShadow: `0 0 12px ${nextColor}`, maxWidth: lang === "zh" ? "auto" : 90, lineHeight: 1.2 }}>
+                {lang === "zh" ? `› ${nextName}` : `› ${nextName}`}
               </button>
             </div>
 
@@ -538,7 +576,7 @@ const chip = (c) => ({ flex: 1, display: "flex", alignItems: "center", gap: 5, p
 const pill = { background: "rgba(255,255,255,.12)", border: "none", color: "#fff", borderRadius: 10, padding: "6px 10px", fontSize: 12, cursor: "pointer" };
 
 function ResultView({ results, lang, t, onClose, onOpenBag }) {
-  const color = results.mode === "star" ? "#5fffc7" : "#ff5f8f";
+  const color = results.mode === "star" ? "#5fffc7" : results.mode === "moon" ? "#ff5f8f" : "#ffd84d";
   const total = results.items.reduce((a, b) => a + b, 0);
   const grouped = {};
   results.items.forEach((g) => (grouped[g] = (grouped[g] || 0) + 1));
@@ -596,6 +634,8 @@ function ShopPanel({ gold, t, onBuy, onClose }) {
       <div style={{ display: "flex", gap: 10, marginTop: 8 }}>{STAR_PACKS.map((p) => box("star", p, "#5fffc7", StarIcon))}</div>
       <div style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 8, fontWeight: 800 }}><MoonIcon size={18} /> {t.moonSec}</div>
       <div style={{ display: "flex", gap: 10, marginTop: 8 }}>{MOON_PACKS.map((p) => box("moon", p, "#ff5f8f", MoonIcon))}</div>
+      <div style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 8, fontWeight: 800 }}><SunIcon size={18} /> {t.sunSec}</div>
+      <div style={{ display: "flex", gap: 10, marginTop: 8 }}>{SUN_PACKS.map((p) => box("sun", p, "#ffd84d", SunIcon))}</div>
     </Sheet>
   );
 }
@@ -630,6 +670,7 @@ function RulesPanel({ lang, t, onClose }) {
       <div style={{ fontSize: 12.5, opacity: 0.8, lineHeight: 1.6 }}>{t.rulesIntro}</div>
       {table(t.starProb, STAR_REWARDS, STAR_COST, "#5fffc7")}
       {table(t.moonProb, MOON_REWARDS, MOON_COST, "#ff5f8f")}
+      {table(t.sunProb, SUN_REWARDS, SUN_COST, "#ffd84d")}
       <div style={{ fontSize: 11, opacity: 0.5, marginTop: 16, lineHeight: 1.5 }}>{t.disclaimer}</div>
     </Sheet>
   );

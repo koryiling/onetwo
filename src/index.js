@@ -77,6 +77,7 @@ const publicUser = (row) => ({
   coins: row.coins,
   stars: row.stars ?? 0,
   moons: row.moons ?? 0,
+  suns: row.suns ?? 0,
   isAdmin: !!row.is_admin,
   isSuper: !!row.is_super,
   perms: permsOf(row),
@@ -718,6 +719,7 @@ async function handle(request, env) {
     const body = await readJson(request);
     const starDelta = Math.trunc(Number(body.starDelta) || 0);
     const moonDelta = Math.trunc(Number(body.moonDelta) || 0);
+    const sunDelta = Math.trunc(Number(body.sunDelta) || 0);
 
     if (starDelta < 0) {
       const done = await db.prepare(
@@ -737,8 +739,17 @@ async function handle(request, env) {
       await db.prepare('UPDATE users SET moons = moons + ? WHERE id = ?').bind(moonDelta, me.id).run();
     }
 
-    const u = await db.prepare('SELECT stars, moons FROM users WHERE id = ?').bind(me.id).first();
-    return json({ stars: u.stars, moons: u.moons });
+    if (sunDelta < 0) {
+      const done = await db.prepare(
+        'UPDATE users SET suns = suns + ? WHERE id = ? AND suns >= ?'
+      ).bind(sunDelta, me.id, -sunDelta).run();
+      if (done.meta.changes !== 1) return fail(400, 'not_enough_suns', '太阳不足');
+    } else if (sunDelta > 0) {
+      await db.prepare('UPDATE users SET suns = suns + ? WHERE id = ?').bind(sunDelta, me.id).run();
+    }
+
+    const u = await db.prepare('SELECT stars, moons, suns FROM users WHERE id = ?').bind(me.id).first();
+    return json({ stars: u.stars, moons: u.moons, suns: u.suns });
   }
 
   if (pathname === '/api/gifts/send' && method === 'POST') {

@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS users (
   coins          BIGINT NOT NULL,
   stars          BIGINT NOT NULL DEFAULT 0,
   moons          BIGINT NOT NULL DEFAULT 0,
+  suns           BIGINT NOT NULL DEFAULT 0,
   is_admin       BIGINT NOT NULL DEFAULT 0,
   is_super       BIGINT NOT NULL DEFAULT 0,
   perms          TEXT,
