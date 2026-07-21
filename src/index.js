@@ -13,7 +13,7 @@ import {
   hashPassword, newUserId, randomSecret, randomToken, verifyPassword,
 } from './auth.js';
 
-const STARTING_COINS = 10_000;
+const STARTING_COINS = 100_000;
 const MAX_RECORDS = 200;
 const MAX_ROUNDS_PER_REQUEST = 20;   // keeps one request off the CPU limit
 
@@ -39,24 +39,20 @@ const AVATARS = ['🐰', '🐻', '🐱', '🐶', '🦊', '🐼', '🐨', '🐯',
 
 // Gift catalogue. The receiver keeps RECEIVER_SHARE of the cost.
 const RECEIVER_SHARE = 0.7;
+// Gift ladder — shared with the Star Travel prizes so values are consistent
+// across the whole app.
 const GIFTS = [
-  { id: 'candy',    emoji: '🍬', name: '糖果',     cost: 10 },
-  { id: 'flower',   emoji: '🌸', name: '小花',     cost: 50 },
-  { id: 'rose',     emoji: '🌹', name: '玫瑰',     cost: 100 },
-  { id: 'beer',     emoji: '🍺', name: '啤酒',     cost: 200 },
-  { id: 'cake',     emoji: '🍰', name: '甜点',     cost: 300 },
-  { id: 'choc',     emoji: '🍫', name: '巧克力',   cost: 500 },
-  { id: 'bouquet',  emoji: '💐', name: '花束',     cost: 1000 },
-  { id: 'guitar',   emoji: '🎸', name: '吉他',     cost: 2500 },
-  { id: 'love',     emoji: '💕', name: '我爱你',   cost: 5200 },
-  { id: 'ring',     emoji: '💍', name: '戒指',     cost: 10000 },
-  { id: 'carousel', emoji: '🎠', name: '旋转木马', cost: 28880 },
-  { id: 'star',     emoji: '⭐', name: '星辰',     cost: 33440 },
-  { id: 'car',      emoji: '🚗', name: '跑车',     cost: 52000 },
-  { id: 'watch',    emoji: '⌚', name: '名表',     cost: 68800 },
-  { id: 'rocket',   emoji: '🚀', name: '火箭',     cost: 100000 },
-  { id: 'forever',  emoji: '💞', name: '一生一世', cost: 131400 },
-  { id: 'castle',   emoji: '🏰', name: '城堡',     cost: 520000 },
+  { id: 'balloon', emoji: '🎈',  name: '气球',       cost: 266 },
+  { id: 'bouquet', emoji: '💐',  name: '花束',       cost: 500 },
+  { id: 'giftbox', emoji: '🎁',  name: '礼物盒',     cost: 1000 },
+  { id: 'cupcake', emoji: '🧁',  name: '杯子蛋糕',   cost: 2500 },
+  { id: 'love',    emoji: '💞',  name: '心动520',    cost: 5200 },
+  { id: 'star',    emoji: '⭐',  name: '星辰',       cost: 6600 },
+  { id: 'unicorn', emoji: '🦄',  name: '梦幻独角兽', cost: 28800 },
+  { id: 'trophy',  emoji: '🏆',  name: '荣耀奖杯',   cost: 33440 },
+  { id: 'car',     emoji: '🏎️', name: '梦幻跑车',   cost: 52000 },
+  { id: 'ring',    emoji: '💍',  name: '永恒钻戒',   cost: 131400 },
+  { id: 'cruiser', emoji: '🛸',  name: '梦幻星舰',   cost: 334400 },
 ];
 const giftById = new Map(GIFTS.map((g) => [g.id, g]));
 

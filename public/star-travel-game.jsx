@@ -3,61 +3,82 @@ import React, { useState, useRef, useEffect } from "react";
 // ------------------------------------------------------------------
 // Reward tables — EXACT probabilities from the in-app rules screen
 // ------------------------------------------------------------------
+// Reward tables — tuned to ~70% RTP (owner keeps ~30%). Probabilities sum to
+// exactly 1. Mostly small / break-even wins with rare big jackpots so the game
+// stays exciting. Values use the gift ladder (266 … 334400). See the Rules
+// screen for the published odds.
+// STAR ~52% RTP, MOON ~50% RTP (owner keeps ~48–50%). SUN ~68%.
 const STAR_REWARDS = [
-  { gold: 5, prob: 0.58641 },
-  { gold: 10, prob: 0.21 },
-  { gold: 50, prob: 0.09119 },
-  { gold: 166, prob: 0.05961 },
-  { gold: 500, prob: 0.03649 },
-  { gold: 2660, prob: 0.0119 },
-  { gold: 5000, prob: 0.0035 },
-  { gold: 6660, prob: 0.00075 },
-  { gold: 28880, prob: 0.00015 },
+  { gold: 5, prob: 0.41903 },
+  { gold: 10, prob: 0.17053 },
+  { gold: 50, prob: 0.13155 },
+  { gold: 100, prob: 0.19976 },
+  { gold: 166, prob: 0.05359 },
+  { gold: 266, prob: 0.01754 },
+  { gold: 500, prob: 0.00633 },
+  { gold: 2500, prob: 0.00136 },
+  { gold: 5200, prob: 0.00031 },
 ];
 const MOON_REWARDS = [
-  { gold: 10, prob: 0.482 },
-  { gold: 50, prob: 0.2001 },
-  { gold: 100, prob: 0.1202 },
-  { gold: 266, prob: 0.1 },
-  { gold: 500, prob: 0.07 },
-  { gold: 5000, prob: 0.02 },
-  { gold: 6660, prob: 0.0067 },
-  { gold: 33440, prob: 0.00075 },
-  { gold: 120000, prob: 0.00025 },
+  { gold: 10, prob: 0.29488 },
+  { gold: 50, prob: 0.28012 },
+  { gold: 100, prob: 0.20149 },
+  { gold: 266, prob: 0.14743 },
+  { gold: 500, prob: 0.05406 },
+  { gold: 1000, prob: 0.01573 },
+  { gold: 2500, prob: 0.00452 },
+  { gold: 6600, prob: 0.00147 },
+  { gold: 28800, prob: 0.00026 },
+  { gold: 52000, prob: 0.00007 },
+];
+const SUN_REWARDS = [
+  { gold: 500, prob: 0.30232 },
+  { gold: 1000, prob: 0.36828 },
+  { gold: 2500, prob: 0.21987 },
+  { gold: 5200, prob: 0.06596 },
+  { gold: 6600, prob: 0.03298 },
+  { gold: 28800, prob: 0.00594 },
+  { gold: 33440, prob: 0.00297 },
+  { gold: 52000, prob: 0.00126 },
+  { gold: 131400, prob: 0.00032 },
+  { gold: 334400, prob: 0.00010 },
 ];
 
 const STAR_COST = 100;
 const MOON_COST = 300;
+const SUN_COST = 3000;
 const STAR_PACKS = [{ qty: 1, gold: 100 }, { qty: 10, gold: 1000 }, { qty: 30, gold: 3000 }];
 const MOON_PACKS = [{ qty: 1, gold: 300 }, { qty: 10, gold: 3000 }, { qty: 30, gold: 9000 }];
+const SUN_PACKS = [{ qty: 1, gold: 3000 }, { qty: 10, gold: 30000 }, { qty: 30, gold: 90000 }];
 
-// Each prize value is a named GIFT with its own emoji ------------------
+// Each prize value is a named GIFT with its own unique emoji + a fun name.
 const GIFTS = {
-  5: { emoji: "🍬", zh: "星星糖", en: "Star Candy" },
-  10: { emoji: "🌸", zh: "櫻花", en: "Blossom" },
-  50: { emoji: "🍀", zh: "四葉草", en: "Clover" },
-  100: { emoji: "🍩", zh: "甜甜圈", en: "Donut" },
-  166: { emoji: "🎀", zh: "蝴蝶結", en: "Ribbon" },
-  266: { emoji: "🎈", zh: "氣球", en: "Balloon" },
-  500: { emoji: "💐", zh: "花束", en: "Bouquet" },
-  2660: { emoji: "🎂", zh: "夢幻蛋糕", en: "Dream Cake" },
-  5000: { emoji: "💎", zh: "鑽石", en: "Diamond" },
-  6660: { emoji: "🌟", zh: "耀星", en: "Bright Star" },
-  28880: { emoji: "👑", zh: "星耀皇冠", en: "Star Crown" },
-  33440: { emoji: "🏆", zh: "榮耀獎盃", en: "Glory Trophy" },
-  120000: { emoji: "🚀", zh: "夢想星艦", en: "Dream Starship" },
-  // --- wishing-pool target gifts (crafted in the Miracle Wishing Pool) ---
-  3000: { emoji: "🦀", zh: "彩·巨蟹座", en: "Cancer · Colour" },
-  5200: { emoji: "💞", zh: "心動 520", en: "Heartbeat 520" },
-  9990: { emoji: "🌌", zh: "幻·巨蟹座", en: "Cancer · Illusion" },
-  18800: { emoji: "🔥", zh: "麻辣鮮師", en: "Spicy Master" },
-  28800: { emoji: "🦄", zh: "夢幻獨角獸", en: "Dream Unicorn" },
-  68800: { emoji: "🐉", zh: "祥龍獻瑞", en: "Auspicious Dragon" },
-  99000: { emoji: "🏰", zh: "夢幻城堡", en: "Dream Castle" },
+  5: { emoji: "🐛", zh: "小虫虫", en: "Lil Wiggle" },
+  10: { emoji: "🍭", zh: "棒棒糖", en: "Lolli Pop" },
+  50: { emoji: "🧦", zh: "幸运袜", en: "Lucky Sock" },
+  100: { emoji: "🦆", zh: "呱呱鸭", en: "Quackers" },
+  166: { emoji: "🎀", zh: "蝴蝶结", en: "Bowie" },
+  266: { emoji: "🎈", zh: "飘飘球", en: "Floaty" },
+  500: { emoji: "🌮", zh: "塔可君", en: "Taco Bro" },
+  1000: { emoji: "🕹️", zh: "游戏王", en: "Joystickz" },
+  2500: { emoji: "🍕", zh: "披萨侠", en: "Pizza Hero" },
+  3000: { emoji: "🦖", zh: "小恐龙", en: "Dino Snacc" },
+  5200: { emoji: "💌", zh: "心动信", en: "Love Note" },
+  6600: { emoji: "🪩", zh: "迪斯科", en: "Disco Ball" },
+  10000: { emoji: "🛼", zh: "轮滑鞋", en: "Rollzz" },
+  13140: { emoji: "💘", zh: "一生一世", en: "Cupid Combo" },
+  28800: { emoji: "🦄", zh: "独角兽", en: "Unicorn Vibes" },
+  33440: { emoji: "🏆", zh: "大奖杯", en: "Big Dubya" },
+  52000: { emoji: "🏎️", zh: "跑车君", en: "Zoom Zoom" },
+  66660: { emoji: "🐉", zh: "福气龙", en: "Lucky Dragon" },
+  88000: { emoji: "🛥️", zh: "土豪艇", en: "Yacht Life" },
+  99900: { emoji: "🏰", zh: "梦幻堡", en: "Castle Mode" },
+  131400: { emoji: "💍", zh: "钻戒王", en: "Bling King" },
+  334400: { emoji: "🛸", zh: "外星舰", en: "UFO Flex" },
 };
 
-// Wishing-pool crafting targets + the success-rate curve
-const WISH_TARGETS = [3000, 5200, 9990, 18800, 28800, 68800, 99000];
+// Wishing-pool crafting targets (bigger ladder) + the success-rate curve.
+const WISH_TARGETS = [3000, 5200, 10000, 13140, 28800, 52000, 66660, 88000, 99900, 131400];
 const WISH_RATIO = 6200 / 5200; // materials worth target×this = 100% (5200 -> 6200)
 const wishFullCost = (v) => Math.round((v * WISH_RATIO) / 10) * 10;
 
@@ -781,7 +802,7 @@ function WishPanel({ bag, wishLog, lang, t, onWish, onClose }) {
         <div style={{ height: 14, borderRadius: 999, background: "rgba(255,255,255,.1)", overflow: "hidden", border: "1px solid rgba(255,255,255,.15)" }}>
           <div style={{ height: "100%", width: `${pct}%`, borderRadius: 999, background: "linear-gradient(90deg,#7ef0ff,#d24bff,#ffe14d)", transition: "width .35s ease" }} />
         </div>
-        {target && <div style={{ fontSize: 11, opacity: 0.65, marginTop: 6 }}>{t.need100(fullCost)}</div>}
+        {/* The 100% material target is intentionally hidden — only the % shows. */}
       </div>
 
       {/* actions */}
