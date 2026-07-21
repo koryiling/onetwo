@@ -77,6 +77,9 @@ const state = {
   gifts: [],
   giftBoard: 'wealth',
   chip: CHIP_VALUES[0],
+  pending: {},        // bets tapped but not yet sent (coalesced)
+  flushTimer: null,
+  flushing: false,
   clockOffset: 0,
   phase: null,
   myBets: {},
@@ -315,21 +318,55 @@ function buildChips() {
   renderChips();
 }
 
-async function placeBet(animal) {
+// Betting is optimistic + debounced: a tap updates the board instantly and the
+// requests are coalesced into one-per-animal on a short timer. This keeps fast
+// tapping smooth (no request per click, no await between taps).
+function placeBet(animal) {
   if (state.phase !== 'betting') return toast(t('closed'));
-  if (!state.me || state.chip > state.me.coins) return toast(t('insufficient'));
+  if (!state.me) return;
+  const chip = state.chip;
+  if (chip > state.me.coins) return toast(t('insufficient'));
+
+  state.me.coins -= chip;
+  state.myBets[animal.id] = (state.myBets[animal.id] ?? 0) + chip;
+  state.pending[animal.id] = (state.pending[animal.id] ?? 0) + chip;
+  renderStats();
+  renderBoard();
+  renderChips();
+
+  clearTimeout(state.flushTimer);
+  state.flushTimer = setTimeout(flushBets, 220);
+}
+
+async function flushBets() {
+  if (state.flushing) { state.flushTimer = setTimeout(flushBets, 120); return; }
+  const batch = state.pending;
+  if (!Object.keys(batch).length) return;
+  state.pending = {};
+  state.flushing = true;
   try {
-    const data = await api('/api/bet', {
-      method: 'POST',
-      body: { animalId: animal.id, amount: state.chip },
-    });
-    state.me = data.user;
-    state.myBets = data.myBets;
-    renderStats();
-    renderBoard();
-    renderChips();
+    let last;
+    for (const [animalId, amount] of Object.entries(batch)) {
+      last = await api('/api/bet', { method: 'POST', body: { animalId, amount } });
+    }
+    // Trust the server's totals only if the player hasn't queued more since —
+    // otherwise the optimistic view is still ahead and already correct.
+    if (last && !Object.keys(state.pending).length) {
+      state.me = last.user;
+      state.myBets = last.myBets;
+      renderStats();
+      renderBoard();
+      renderChips();
+    }
   } catch (error) {
     toast(tError(error));
+    poll();   // a rejected bet (e.g. round closed) — resync to the truth
+  } finally {
+    state.flushing = false;
+    if (Object.keys(state.pending).length) {
+      clearTimeout(state.flushTimer);
+      state.flushTimer = setTimeout(flushBets, 120);
+    }
   }
 }
 
@@ -437,9 +474,12 @@ async function poll() {
   try {
     const data = await api('/api/state');
     state.clockOffset = data.now - Date.now();
-    state.myBets = data.myBets ?? {};
+    // Don't clobber optimistic bets that are still being sent.
+    const busy = state.flushing || Object.keys(state.pending).length > 0;
+    if (!busy) state.myBets = data.myBets ?? {};
     els.bettors.textContent = num.format(data.bettors ?? 0);
-    if (data.me) { state.me = data.me; renderStats(); renderProfile(); }
+    if (data.me && !busy) { state.me = data.me; renderStats(); renderProfile(); }
+    else if (data.me) { renderProfile(); }
 
     if (data.lastResult && data.lastResult.roundId !== state.lastResultId) {
       if (state.lastResultId !== null) revealResult(data.lastResult);
