@@ -420,10 +420,10 @@ async function handle(request, env) {
       rounds: bets.rounds,
       wins: bets.wins,
       losses: bets.losses,
-      spend: bets.staked,             // total staked
-      income: bets.won,               // total returned by the wheel
-      net: bets.won - bets.staked,    // profit or loss
-      topups: (approved?.total ?? 0) + (manual?.total ?? 0),
+      spend: Number(bets.staked),             // total staked
+      income: Number(bets.won),               // total returned by the wheel
+      net: Number(bets.won) - Number(bets.staked),    // profit or loss
+      topups: Number(approved?.total ?? 0) + Number(manual?.total ?? 0),
       coins: me.coins,
     });
   }

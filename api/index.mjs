@@ -43,6 +43,16 @@ function getSql() {
         serialize: (x) => String(x),
         parse: (x) => Number(x),
       },
+      // SUM()/aggregate results come back as NUMERIC (oid 1700), which
+      // postgres.js returns as a *string* by default — that made e.g.
+      // "0" + "0" concatenate to "00" in /api/me/stats. All values here are
+      // well within a safe integer, so parse NUMERIC to a Number too.
+      numeric: {
+        to: 1700,
+        from: [1700],
+        serialize: (x) => String(x),
+        parse: (x) => Number(x),
+      },
     },
   });
 
