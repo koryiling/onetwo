@@ -107,9 +107,15 @@ function logAction(db, { action, actor, target, amount = null, detail = null }) 
   ).run();
 }
 
+// The draw secret never changes once minted. Cache it in module scope so
+// /api/state (polled every second by every player) doesn't re-query it on
+// every call — one fewer DB round-trip per poll, which matters under load.
+let cachedSecret = null;
 async function getSecret(db) {
+  if (cachedSecret) return cachedSecret;
+
   const row = await db.prepare('SELECT value FROM meta WHERE key = ?').bind('secret').first();
-  if (row) return row.value;
+  if (row) return (cachedSecret = row.value);
 
   // First ever call — mint the draw secret. INSERT OR IGNORE means a race
   // between two cold requests still ends with exactly one secret.
@@ -117,7 +123,7 @@ async function getSecret(db) {
   await db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING')
     .bind('secret', secret).run();
   const stored = await db.prepare('SELECT value FROM meta WHERE key = ?').bind('secret').first();
-  return stored.value;
+  return (cachedSecret = stored.value);
 }
 
 async function userForToken(db, request) {
