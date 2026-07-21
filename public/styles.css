@@ -34,6 +34,19 @@ img, svg, video, canvas { max-width: 100%; }
 input, select, textarea { font-size: max(16px, 1rem); }
 body { overflow-x: hidden; }
 
+/* Top-up custom-amount row */
+.topup-custom { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.topup-custom input {
+  flex: 1; min-width: 130px; padding: 12px 14px; border-radius: 12px;
+  border: 1.5px solid var(--line); background: var(--card-2); color: var(--ink);
+  font-size: 16px; font-weight: 700;
+}
+.pill-btn {
+  padding: 12px 18px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--ink); font-weight: 800; cursor: pointer;
+}
+.pill-btn.primary { background: var(--green); color: #fff; border-color: var(--green-dark); }
+
 /* A class selector beats the UA's [hidden] rule, so anything given
    display below must restate it — otherwise it can never be hidden. */
 [hidden] { display: none !important; }

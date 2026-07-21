@@ -115,7 +115,7 @@ const T = {
     starSec: "星際旅行 · 星星", moonSec: "太空環游 · 月亮", sunSec: "恆星遨遊 · 太陽",
     noGold: "金幣不足", noStar: "星星不足，去兌換", noMoon: "月亮不足，去兌換", noSun: "太陽不足，去兌換",
     won: (n) => `本次獲得 ${n} 份禮物`, toBag: "已放入背包", again: "再抽一次", totalValue: "本次總價值",
-    give: "贈送", giveTitle: "選擇贈送對象", sent: (g, q, name, got) => `已將 ${q}×「${g}」贈送給 ${name}，對方獲得 🪙${fmt(got)}`,
+    give: "贈送", giveTitle: "選擇贈送對象", giveAll: "贈送全部", meLabel: "我自己", sent: (g, q, name, got) => `已將 ${q}×「${g}」贈送給 ${name}，對方獲得 🪙${fmt(got)}`,
     qty: "數量", recipientGets: "對方獲得 (70%)", appCut: "平臺抽成 (30%)", received: "已收到", appProfit: "平臺收益", max: "最大",
     wish: "許願池", wishTitle: "奇蹟許願池", addMat: "添加材料", matValue: "本次消耗材料價值", successRate: "本次許願成功概率",
     confirmWish: "確認許願", myRecords: "我的記錄", selectTarget: "選擇許願目標", pickMat: "從背包選擇材料",
@@ -138,7 +138,7 @@ const T = {
     starSec: "Interstellar · Stars", moonSec: "Space Voyage · Moons", sunSec: "Solar Cruise · Suns",
     noGold: "Not enough coins", noStar: "Not enough stars — go exchange", noMoon: "Not enough moons — go exchange", noSun: "Not enough suns — go exchange",
     won: (n) => `You won ${n} gift${n > 1 ? "s" : ""}`, toBag: "Added to backpack", again: "Spin again", totalValue: "Total value",
-    give: "Give", giveTitle: "Choose who to give to", sent: (g, q, name, got) => `Sent ${q}× "${g}" to ${name} — they got 🪙${fmt(got)}`,
+    give: "Give", giveTitle: "Choose who to give to", giveAll: "Give to all", meLabel: "Myself", sent: (g, q, name, got) => `Sent ${q}× "${g}" to ${name} — they got 🪙${fmt(got)}`,
     qty: "Quantity", recipientGets: "They receive (70%)", appCut: "Platform fee (30%)", received: "Received", appProfit: "Platform earnings", max: "Max",
     wish: "Wishing Pool", wishTitle: "Miracle Wishing Pool", addMat: "Add material", matValue: "Materials value", successRate: "Success chance",
     confirmWish: "Confirm wish", myRecords: "My records", selectTarget: "Choose a target", pickMat: "Pick materials from backpack",
@@ -241,6 +241,7 @@ export default function App() {
   const [stars, setStars] = useState(0);
   const [moons, setMoons] = useState(0);
   const [suns, setSuns] = useState(0);
+  const [me, setMe] = useState(null); // self, so you can gift yourself
   const [bag, setBag] = useState({}); // { [goldValue]: count }
   const [received, setReceived] = useState({}); // { [memberId]: coins received }
   const [appProfit, setAppProfit] = useState(0); // 30% platform cut collected
@@ -268,6 +269,7 @@ export default function App() {
       .then((r) => r.json())
       .then((d) => {
         if (d && d.me) {
+          setMe(d.me);
           syncedGold.current = d.me.coins; setGold(d.me.coins);
           syncedStars.current = d.me.stars ?? 0; setStars(d.me.stars ?? 0);
           syncedMoons.current = d.me.moons ?? 0; setMoons(d.me.moons ?? 0);
@@ -566,8 +568,8 @@ export default function App() {
 
       {panel === "shop" && <ShopPanel gold={gold} t={t} onBuy={buy} onClose={() => setPanel(null)} />}
       {panel === "rules" && <RulesPanel lang={lang} t={t} onClose={() => setPanel(null)} />}
-      {panel === "bag" && <BagPanel bag={bag} bagValue={bagValue} members={members} lang={lang} t={t} onGift={gift} onClose={() => setPanel(null)} />}
-      {panel === "wish" && <WishPanel bag={bag} wishLog={wishLog} lang={lang} t={t} onWish={doWish} onClose={() => setPanel(null)} />}
+      {panel === "bag" && <BagPanel bag={bag} bagValue={bagValue} members={members} me={me} lang={lang} t={t} onGift={gift} onClose={() => setPanel(null)} />}
+      {panel === "wish" && <WishPanel bag={bag} wishLog={wishLog} members={members} me={me} lang={lang} t={t} onWish={doWish} onGift={gift} onClose={() => setPanel(null)} />}
     </div>
   );
 }
@@ -676,7 +678,7 @@ function RulesPanel({ lang, t, onClose }) {
   );
 }
 
-function BagPanel({ bag, bagValue, members, lang, t, onGift, onClose }) {
+function BagPanel({ bag, bagValue, members, me, lang, t, onGift, onClose }) {
   const [giving, setGiving] = useState(null); // gold value being gifted
   const [qty, setQty] = useState(1);
   const entries = Object.entries(bag).map(([g, c]) => ({ gold: Number(g), count: c })).sort((a, b) => b.gold - a.gold);
@@ -714,6 +716,13 @@ function BagPanel({ bag, bagValue, members, lang, t, onGift, onClose }) {
         const toUser = Math.round(totalVal * 0.7);
         const cut = totalVal - toUser;
         const stepBtn = { width: 34, height: 34, borderRadius: 10, border: "1px solid rgba(255,255,255,.3)", background: "rgba(255,255,255,.1)", color: "#fff", fontSize: 20, fontWeight: 800, cursor: "pointer" };
+        // Recipients = yourself first (self-gifting allowed) + everyone in the
+        // room, deduped, all shown at once.
+        const recips = [];
+        const seen = new Set();
+        if (me) { recips.push({ userId: me.id, username: me.username + " (" + t.meLabel + ")", avatar: me.avatar || "🐰", self: true }); seen.add(String(me.id)); }
+        members.forEach((mb) => { if (!seen.has(String(mb.userId))) { seen.add(String(mb.userId)); recips.push(mb); } });
+        const giveToAll = () => { recips.forEach((mb) => onGift(giving, mb, q)); setGiving(null); };
         return (
           <div style={{ position: "fixed", inset: 0, zIndex: 55, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,.6)" }} onClick={() => setGiving(null)}>
             <div onClick={(e) => e.stopPropagation()} style={{ width: "90%", maxWidth: 370, maxHeight: "88vh", overflowY: "auto", background: "linear-gradient(180deg,#124e35,#08281c)", border: "2px solid #ffd84d", borderRadius: 18, padding: "18px 16px", boxShadow: "0 0 24px #ffd84d55" }}>
@@ -736,20 +745,27 @@ function BagPanel({ bag, bagValue, members, lang, t, onGift, onClose }) {
                 <div style={splitRow("rgba(255,216,77,.12)")}><span style={{ color: "#ffd84d" }}>{t.appCut}</span><span style={{ fontWeight: 800, color: "#ffd84d" }}>🪙 {fmt(cut)}</span></div>
               </div>
 
-              {members.length === 0 && (
+              {recips.length > 1 && (
+                <button className="btn" onClick={giveToAll}
+                  style={{ width: "100%", marginBottom: 10, padding: "11px 0", borderRadius: 12, border: "none", background: "linear-gradient(90deg,#d24bff,#7ef0ff)", color: "#08281c", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>
+                  🎁 {t.giveAll} · {recips.length}
+                </button>
+              )}
+              {recips.length === 0 && (
                 <div style={{ textAlign: "center", opacity: 0.6, padding: "16px 0" }}>—</div>
               )}
-              {members.map((mb) => (
-                <button key={mb.userId} className="btn" onClick={() => { onGift(giving, mb, q); setGiving(null); }}
-                  style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", marginBottom: 7, borderRadius: 12, border: "1px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.07)", color: "#fff", cursor: "pointer" }}>
-                  <span style={{ fontSize: 22, width: 34, height: 34, display: "grid", placeItems: "center", background: "rgba(255,255,255,.1)", borderRadius: "50%" }}>{mb.avatar}</span>
-                  <div style={{ textAlign: "left" }}>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{mb.username}</div>
-                    <div style={{ fontSize: 11, opacity: 0.6 }}>ID {mb.userId}</div>
-                  </div>
-                  <span style={{ marginLeft: "auto", fontSize: 18 }}>🎁</span>
-                </button>
-              ))}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                {recips.map((mb) => (
+                  <button key={mb.userId} className="btn" onClick={() => { onGift(giving, mb, q); setGiving(null); }}
+                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 12, border: `1px solid ${mb.self ? "#ffd84d" : "rgba(255,255,255,.18)"}`, background: mb.self ? "rgba(255,216,77,.12)" : "rgba(255,255,255,.07)", color: "#fff", cursor: "pointer", minWidth: 0 }}>
+                    <span style={{ fontSize: 20, width: 30, height: 30, flexShrink: 0, display: "grid", placeItems: "center", background: "rgba(255,255,255,.1)", borderRadius: "50%" }}>{mb.avatar}</span>
+                    <div style={{ textAlign: "left", minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: 12.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{mb.username}</div>
+                      <div style={{ fontSize: 10, opacity: 0.6 }}>ID {mb.userId}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         );
@@ -763,12 +779,14 @@ const splitRow = (bg) => ({ display: "flex", justifyContent: "space-between", al
 // ------------------------------------------------------------------
 // Miracle Wishing Pool — pledge backpack gifts as materials, craft a target
 // ------------------------------------------------------------------
-function WishPanel({ bag, wishLog, lang, t, onWish, onClose }) {
+function WishPanel({ bag, wishLog, members, me, lang, t, onWish, onGift, onClose }) {
   const [target, setTarget] = useState(null);
   const [mats, setMats] = useState({}); // { [giftValue]: pledged count }
   const [picking, setPicking] = useState(false);
   const [result, setResult] = useState(null); // { success, target, prob }
   const [showLog, setShowLog] = useState(false);
+  const [last, setLast] = useState(null); // last combine (target + materials)
+  const [sending, setSending] = useState(false); // direct-send chooser open
 
   const matValue = Object.entries(mats).reduce((a, [g, c]) => a + Number(g) * c, 0);
   const fullCost = target ? wishFullCost(target) : 0;
@@ -790,7 +808,37 @@ function WishPanel({ bag, wishLog, lang, t, onWish, onClose }) {
     if (matValue <= 0) return;
     const r = onWish(target, mats);
     setResult(r);
+    setLast({ target, mats: { ...mats } });
     setMats({});
+  }
+
+  // "Combine again" with the same content. If the bag still has enough of the
+  // same materials, repeat immediately; otherwise restore the setup so the
+  // player can edit it.
+  function combineAgain() {
+    if (!last) return;
+    const enough = Object.entries(last.mats).every(([g, c]) => (bag[g] || 0) >= c);
+    if (enough) {
+      const r = onWish(last.target, last.mats);
+      setResult(r);
+      setLast({ target: last.target, mats: { ...last.mats } });
+    } else {
+      setResult(null);
+      setSending(false);
+      setTarget(last.target);
+      const clamped = {};
+      Object.entries(last.mats).forEach(([g, c]) => { const av = bag[g] || 0; if (av > 0) clamped[g] = Math.min(av, c); });
+      setMats(clamped);
+      setPicking(true);
+    }
+  }
+
+  // Recipients for direct-send after a successful craft (self first).
+  const recips = [];
+  {
+    const seen = new Set();
+    if (me) { recips.push({ userId: me.id, username: me.username + " (" + t.meLabel + ")", avatar: me.avatar || "🐰", self: true }); seen.add(String(me.id)); }
+    (members || []).forEach((mb) => { if (!seen.has(String(mb.userId))) { seen.add(String(mb.userId)); recips.push(mb); } });
   }
 
   const matChips = Object.entries(mats).map(([g, c]) => ({ gold: Number(g), count: c })).sort((a, b) => b.gold - a.gold);
@@ -864,21 +912,31 @@ function WishPanel({ bag, wishLog, lang, t, onWish, onClose }) {
             <div style={{ textAlign: "center", fontWeight: 800, marginBottom: 12 }}>{t.pickMat}</div>
             {bagList.length === 0 ? (
               <div style={{ textAlign: "center", opacity: 0.6, padding: "30px 0" }}>{t.emptyBag}</div>
-            ) : bagList.map(({ gold, count }) => (
-              <div key={gold} style={{ display: "flex", alignItems: "center", gap: 7, padding: "8px 10px", marginBottom: 7, borderRadius: 12, ...frameStyle(tierOf(gold)) }}>
-                <span style={{ fontSize: 24 }}>{GIFTS[gold].emoji}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lang === "zh" ? GIFTS[gold].zh : GIFTS[gold].en}</div>
-                  <div style={{ fontSize: 11, opacity: 0.7 }}>🪙 {fmt(gold)} · {t.own} {count}</div>
-                </div>
-                <button className="btn" onClick={() => subMat(gold)} style={miniStep}>−</button>
-                <input type="number" inputMode="numeric" min={0} max={count} value={mats[gold] || 0}
-                  onChange={(e) => setMatExact(gold, e.target.value)} onFocus={(e) => e.target.select()}
-                  style={{ width: 46, textAlign: "center", fontWeight: 800, fontSize: 14, color: "#fff", background: "rgba(0,0,0,.3)", border: "1px solid rgba(255,255,255,.25)", borderRadius: 8, padding: "6px 2px" }} />
-                <button className="btn" onClick={() => addMat(gold)} disabled={availOf(gold) <= 0} style={{ ...miniStep, opacity: availOf(gold) <= 0 ? 0.4 : 1 }}>＋</button>
-                <button className="btn" onClick={() => setMatExact(gold, count)} style={{ padding: "6px 8px", fontSize: 11, fontWeight: 800, borderRadius: 8, border: "1px solid #7ef0ff", background: "rgba(126,240,255,.12)", color: "#7ef0ff", cursor: "pointer" }}>{t.max}</button>
+            ) : (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8 }}>
+                {bagList.map(({ gold, count }) => {
+                  const pledged = mats[gold] || 0;
+                  const avail = availOf(gold);
+                  return (
+                    <div key={gold} style={{ position: "relative", ...frameStyle(tierOf(gold)), borderRadius: 12, padding: "8px 4px 6px", textAlign: "center" }}>
+                      <button className="btn" onClick={() => addMat(gold)} disabled={avail <= 0}
+                        style={{ width: "100%", background: "transparent", border: "none", color: "#fff", cursor: avail <= 0 ? "default" : "pointer", opacity: avail <= 0 ? 0.55 : 1, padding: 0 }}>
+                        <div style={{ fontSize: 26, lineHeight: 1 }}>{GIFTS[gold].emoji}</div>
+                        <div style={{ fontSize: 9.5, opacity: 0.85, marginTop: 2 }}>🪙{fmt(gold)}</div>
+                        <div style={{ fontSize: 9, opacity: 0.6 }}>{t.own} {count}</div>
+                      </button>
+                      {pledged > 0 && (
+                        <>
+                          <span style={{ position: "absolute", top: 2, right: 4, fontSize: 10, fontWeight: 800, background: "#7a2bd6", padding: "1px 6px", borderRadius: 999 }}>×{pledged}</span>
+                          <button className="btn" onClick={() => subMat(gold)} style={{ position: "absolute", bottom: 4, left: 4, width: 22, height: 22, borderRadius: 6, border: "1px solid rgba(255,255,255,.3)", background: "rgba(0,0,0,.45)", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", lineHeight: 1, padding: 0 }}>−</button>
+                          <button className="btn" onClick={() => setMatExact(gold, count)} style={{ position: "absolute", bottom: 4, right: 4, fontSize: 8.5, fontWeight: 800, padding: "3px 5px", borderRadius: 6, border: "1px solid #7ef0ff", background: "rgba(126,240,255,.14)", color: "#7ef0ff", cursor: "pointer", lineHeight: 1 }}>{t.max}</button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
             <button className="btn" onClick={() => setPicking(false)} style={{ width: "100%", marginTop: 8, padding: "12px 0", borderRadius: 14, border: "none", background: "linear-gradient(90deg,#22d38a,#7ef0ff)", color: "#08281c", fontWeight: 900, cursor: "pointer" }}>{t.done} · 🪙 {fmt(matValue)}{target ? ` · ${pct}%` : ""}</button>
           </div>
         </div>
@@ -892,7 +950,30 @@ function WishPanel({ bag, wishLog, lang, t, onWish, onClose }) {
             <div style={{ fontWeight: 900, fontSize: 18, marginTop: 10, color: result.success ? "#5fffc7" : "#ff8fb0" }}>{result.success ? t.wishOk : t.wishFail}</div>
             {result.success && <div style={{ fontSize: 13, opacity: 0.85, marginTop: 4 }}>{lang === "zh" ? GIFTS[result.target].zh : GIFTS[result.target].en} · 🪙 {fmt(result.target)}</div>}
             <div style={{ fontSize: 11, opacity: 0.6, marginTop: 6 }}>{t.successRate} {Math.round(result.prob * 100)}%</div>
-            <button className="btn" onClick={() => setResult(null)} style={{ marginTop: 16, padding: "9px 26px", borderRadius: 999, border: "1px solid rgba(255,255,255,.3)", background: "rgba(0,0,0,.3)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>OK</button>
+
+            {result.success && sending ? (
+              <div style={{ marginTop: 14 }}>
+                <div style={{ fontSize: 12, fontWeight: 800, opacity: 0.85, marginBottom: 8 }}>{t.giveTitle}</div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, maxHeight: 200, overflowY: "auto" }}>
+                  {recips.map((mb) => (
+                    <button key={mb.userId} className="btn" onClick={() => { onGift(result.target, mb, 1); setSending(false); setResult(null); }}
+                      style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 12, border: `1px solid ${mb.self ? "#ffd84d" : "rgba(255,255,255,.18)"}`, background: mb.self ? "rgba(255,216,77,.12)" : "rgba(255,255,255,.07)", color: "#fff", cursor: "pointer", minWidth: 0 }}>
+                      <span style={{ fontSize: 18, width: 28, height: 28, flexShrink: 0, display: "grid", placeItems: "center", background: "rgba(255,255,255,.1)", borderRadius: "50%" }}>{mb.avatar}</span>
+                      <span style={{ fontWeight: 700, fontSize: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{mb.username}</span>
+                    </button>
+                  ))}
+                </div>
+                <button className="btn" onClick={() => setSending(false)} style={{ marginTop: 10, padding: "8px 20px", borderRadius: 999, border: "1px solid rgba(255,255,255,.3)", background: "rgba(0,0,0,.3)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>←</button>
+              </div>
+            ) : (
+              <div style={{ display: "flex", gap: 8, marginTop: 16, justifyContent: "center", flexWrap: "wrap" }}>
+                <button className="btn" onClick={combineAgain} style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid #d24bff", background: "rgba(210,75,255,.18)", color: "#fff", fontWeight: 800, cursor: "pointer" }}>🔮 {t.again}</button>
+                {result.success && recips.length > 0 && (
+                  <button className="btn" onClick={() => setSending(true)} style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid #ffd84d", background: "rgba(255,216,77,.15)", color: "#fff", fontWeight: 800, cursor: "pointer" }}>🎁 {t.give}</button>
+                )}
+                <button className="btn" onClick={() => setResult(null)} style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid rgba(255,255,255,.3)", background: "rgba(0,0,0,.3)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>OK</button>
+              </div>
+            )}
           </div>
         </div>
       )}
